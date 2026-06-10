@@ -19,6 +19,7 @@ from urllib3.connection import (  # type: ignore[attr-defined]
 )
 from urllib3.exceptions import HTTPError, ProxyError, SSLError
 from urllib3.util import ssl_
+from urllib3.util.connection import _TYPE_SOCKET_OPTIONS
 from urllib3.util.request import SKIP_HEADER
 from urllib3.util.ssl_match_hostname import (
     CertificateError as ImplementationCertificateError,
@@ -212,6 +213,38 @@ class TestConnection:
     def test_HTTPSConnection_default_socket_options(self) -> None:
         conn = HTTPSConnection("not.a.real.host", port=443)
         assert conn.socket_options == [(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)]
+
+    @pytest.mark.parametrize("conn_cls", [HTTPConnection, HTTPSConnection])
+    def test_default_socket_options_read_at_init_time(
+        self, conn_cls: type[HTTPConnection]
+    ) -> None:
+        # Mutating ``default_socket_options`` at runtime must affect connections
+        # created afterwards. Regression test: the default was previously bound as
+        # a parameter default at class-definition time, so later changes (and
+        # subclass overrides) were silently ignored.
+        custom: _TYPE_SOCKET_OPTIONS = [(socket.IPPROTO_TCP, socket.TCP_NODELAY, 0)]
+        original = HTTPConnection.default_socket_options
+        HTTPConnection.default_socket_options = custom
+        try:
+            assert conn_cls("not.a.real.host").socket_options == custom
+        finally:
+            HTTPConnection.default_socket_options = original
+
+    def test_socket_options_explicit_values_preserved(self) -> None:
+        # An explicit ``None`` keeps meaning "no socket options" and an explicit
+        # list is used verbatim; neither is replaced by the class default.
+        assert HTTPConnection("h", socket_options=None).socket_options is None
+        explicit: _TYPE_SOCKET_OPTIONS = [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]
+        assert HTTPConnection("h", socket_options=explicit).socket_options == explicit
+
+    def test_subclass_default_socket_options_override(self) -> None:
+        class CustomConnection(HTTPConnection):
+            default_socket_options = [(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)]
+
+        assert (
+            CustomConnection("h").socket_options
+            == CustomConnection.default_socket_options
+        )
 
     @pytest.mark.parametrize(
         "proxy_scheme, err_part",

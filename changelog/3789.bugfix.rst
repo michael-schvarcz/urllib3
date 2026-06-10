@@ -1,0 +1,5 @@
+Fixed ``HTTPConnection`` and ``HTTPSConnection`` ignoring runtime changes and
+subclass overrides of the ``default_socket_options`` class attribute. The
+default was bound once at class-definition time, so connections created after
+reassigning ``HTTPConnection.default_socket_options`` kept using the original
+value. The attribute is now read when each connection is created.

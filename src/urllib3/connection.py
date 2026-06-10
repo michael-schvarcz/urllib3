@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import enum
 import http.client
 import logging
 import os
@@ -79,6 +80,18 @@ RECENT_DATE = datetime.date(2025, 1, 1)
 _CONTAINS_CONTROL_CHAR_RE = re.compile(r"[^-!#$%&'*+.^_`|~0-9a-zA-Z]")
 
 
+class _TYPE_SOCKET_OPTIONS_DEFAULT(enum.Enum):
+    token = -1
+
+
+# Sentinel telling ``__init__`` to read ``socket_options`` from the
+# ``default_socket_options`` class attribute at instantiation time. Resolving it
+# lazily (rather than binding the class attribute as the parameter default, which
+# happens once at class-definition time) lets runtime changes and subclass
+# overrides of ``default_socket_options`` take effect.
+_DEFAULT_SOCKET_OPTIONS = _TYPE_SOCKET_OPTIONS_DEFAULT.token
+
+
 class HTTPConnection(_HTTPConnection):
     """
     Based on :class:`http.client.HTTPConnection` but provides an extra constructor
@@ -138,8 +151,8 @@ class HTTPConnection(_HTTPConnection):
         source_address: tuple[str, int] | None = None,
         blocksize: int = 16384,
         socket_options: None | (
-            connection._TYPE_SOCKET_OPTIONS
-        ) = default_socket_options,
+            connection._TYPE_SOCKET_OPTIONS | _TYPE_SOCKET_OPTIONS_DEFAULT
+        ) = _DEFAULT_SOCKET_OPTIONS,
         proxy: Url | None = None,
         proxy_config: ProxyConfig | None = None,
     ) -> None:
@@ -150,6 +163,8 @@ class HTTPConnection(_HTTPConnection):
             source_address=source_address,
             blocksize=blocksize,
         )
+        if socket_options is _DEFAULT_SOCKET_OPTIONS:
+            socket_options = self.default_socket_options
         self.socket_options = socket_options
         self.proxy = proxy
         self.proxy_config = proxy_config
@@ -627,8 +642,8 @@ class HTTPSConnection(HTTPConnection):
         source_address: tuple[str, int] | None = None,
         blocksize: int = 16384,
         socket_options: None | (
-            connection._TYPE_SOCKET_OPTIONS
-        ) = HTTPConnection.default_socket_options,
+            connection._TYPE_SOCKET_OPTIONS | _TYPE_SOCKET_OPTIONS_DEFAULT
+        ) = _DEFAULT_SOCKET_OPTIONS,
         proxy: Url | None = None,
         proxy_config: ProxyConfig | None = None,
         cert_reqs: int | str | None = None,
