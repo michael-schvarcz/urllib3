@@ -30,6 +30,13 @@ class TestSSL:
             "0x7f.0x0.0x0.0x1",  # dotted hex
             "127.1",  # 2-part
             "127.0.1",  # 3-part
+            # The same non-standard IPv4 forms passed as bytes (A-label path)
+            b"2130706433",
+            b"0x7f000001",
+            b"0177.0.0.01",
+            b"0x7f.0x0.0x0.0x1",
+            b"127.1",
+            b"127.0.1",
             # IPv6 w/ Zone IDs
             "FE80::8939:7684:D84b:a5A4%251",
             b"FE80::8939:7684:D84b:a5A4%251",
@@ -47,6 +54,11 @@ class TestSSL:
             b"www.python.org",
             "v2.sg.media-imdb.com",
             b"v2.sg.media-imdb.com",
+            # IPv4-looking hostnames that are not addresses
+            "1.2.3.4.5",  # too many parts
+            b"1.2.3.4.5",
+            "0x",  # incomplete hex form
+            b"0x",
         ],
     )
     def test_is_ipaddress_false(self, addr: bytes | str) -> None:

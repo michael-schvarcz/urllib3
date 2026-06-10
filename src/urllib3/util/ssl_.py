@@ -438,7 +438,8 @@ def is_ipaddress(hostname: str | bytes) -> bool:
     """Detects whether the hostname given is an IPv4 or IPv6 address.
     Also detects IPv6 addresses with Zone IDs.
 
-    :param str hostname: Hostname to examine.
+    :param hostname: Hostname to examine, as ``str`` or ASCII-compatible
+        ``bytes`` (e.g. an IDNA A-label).
     :return: True if the hostname is an IP address, False otherwise.
     """
     if isinstance(hostname, bytes):
