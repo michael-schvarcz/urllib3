@@ -1,0 +1,4 @@
+Fixed ``PoolManager`` raising ``TypeError`` when ``assert_hostname`` or
+``assert_fingerprint`` was set and a plain-HTTP request was made. These
+HTTPS-only options are now stripped before constructing ``HTTPConnection``,
+matching the existing handling of other TLS keyword arguments.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import gc
 import socket
+import typing
 from test import resolvesLocalhostFQDN
 from unittest import mock
 from unittest.mock import MagicMock, patch
@@ -9,7 +10,8 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 from urllib3 import connection_from_url
-from urllib3.connectionpool import HTTPSConnectionPool
+from urllib3.connection import HTTPConnection
+from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
 from urllib3.exceptions import LocationValueError
 from urllib3.poolmanager import (
     _DEFAULT_BLOCKSIZE,
@@ -246,6 +248,30 @@ class TestPoolManager:
         assert isinstance(pool, HTTPSConnectionPool)
         assert pool.assert_hostname
         assert fingerprint == pool.assert_fingerprint
+
+    @pytest.mark.parametrize(
+        "ssl_kw",
+        [
+            {"assert_hostname": False},
+            {"assert_fingerprint": "92:81:FE:85:F7:0C:26:60:EC:D6:B3:BF:93:CF:F9:71"},
+        ],
+    )
+    def test_http_pool_strips_ssl_only_assert_keywords(
+        self, ssl_kw: dict[str, typing.Any]
+    ) -> None:
+        """HTTPS-only ``assert_*`` flags must not leak into HTTP connections.
+
+        ``HTTPConnection`` does not accept ``assert_hostname`` or
+        ``assert_fingerprint``, so a plain-HTTP pool created from a manager
+        configured with them used to raise ``TypeError`` when opening a
+        connection.
+        """
+        p = PoolManager(**ssl_kw)
+        pool = p.connection_from_url("http://example.com/")
+        assert isinstance(pool, HTTPConnectionPool)
+        # Should not raise TypeError for the unexpected keyword argument.
+        conn = pool._new_conn()
+        assert isinstance(conn, HTTPConnection)
 
     def test_http_connection_from_context_case_insensitive(self) -> None:
         """Assert scheme case is ignored when getting the https key class."""
